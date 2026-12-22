@@ -901,6 +901,8 @@ where
         )?;
     }
 
+    // TODO(Gloas): consensus-specs #6043 (EIP-8560) makes blocks with attester slashings invalid
+    //              from Gloas on. Not on hegota-devnet-1, so not ported yet.
     for attester_slashing in body.attester_slashings() {
         process_attester_slashing(
             config,

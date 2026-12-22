@@ -27,6 +27,7 @@ use types::{
         },
         primitives::BuilderIndex,
     },
+    izar::validator_list::izar_execution_address,
     nonstandard::{PartialValidator, Phase},
     phase0::{
         consts::{ETH1_ADDRESS_WITHDRAWAL_PREFIX, FAR_FUTURE_EPOCH, TargetAggregatorsPerCommittee},
@@ -432,8 +433,14 @@ pub fn has_compounding_withdrawal_credential(validator: &PartialValidator) -> bo
 }
 
 // > Check if ``validator`` has a 0x01 or 0x02 prefixed withdrawal credential.
+//
+// An Izar validator qualifies if it has an execution address.
 #[must_use]
 pub fn has_execution_withdrawal_credential(validator: &PartialValidator) -> bool {
+    if let Some(address) = izar_execution_address(validator.withdrawal_credentials) {
+        return !address.is_zero();
+    }
+
     has_compounding_withdrawal_credential(validator) || has_eth1_withdrawal_credential(validator)
 }
 

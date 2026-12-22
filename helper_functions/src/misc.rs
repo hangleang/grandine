@@ -31,6 +31,7 @@ use types::{
         primitives::{BlobCommitmentsInclusionProof, ColumnIndex},
     },
     gloas::{consts::BUILDER_INDEX_FLAG, primitives::BuilderIndex},
+    izar::validator_list::izar_max_effective_balance,
     nonstandard::{PartialValidator, StorageMode},
     phase0::{
         consts::{
@@ -881,8 +882,16 @@ pub fn get_committee_indices<P: Preset>(
 }
 
 // > Get max effective balance for ``validator``.
+//
+// Izar validators have their own `max_effective_balance`.
 #[must_use]
 pub fn get_max_effective_balance<P: Preset>(validator: &PartialValidator) -> Gwei {
+    if let Some(max_effective_balance) =
+        izar_max_effective_balance(validator.withdrawal_credentials)
+    {
+        return max_effective_balance;
+    }
+
     if predicates::has_compounding_withdrawal_credential(validator) {
         P::MAX_EFFECTIVE_BALANCE_ELECTRA
     } else {
@@ -983,6 +992,13 @@ pub fn compute_balance_weighted_selection<P: Preset>(
 
     let max_random_value = u64::from(u16::MAX);
 
+    // > [Modified in Izar:EIP8561]
+    let max_effective_balance = if state.is_post_izar() {
+        P::MAX_EFFECTIVE_BALANCE_IZAR
+    } else {
+        P::MAX_EFFECTIVE_BALANCE_ELECTRA
+    };
+
     let mut random_bytes = [0u8; 32];
     let mut selected = vec![];
     let mut i = 0u64;
@@ -1016,7 +1032,7 @@ pub fn compute_balance_weighted_selection<P: Preset>(
         let effective_balance = state.validators().effective_balance(candidate_index)?;
 
         if effective_balance.try_mul(max_random_value)?
-            >= P::MAX_EFFECTIVE_BALANCE_ELECTRA.try_mul(random_value)?
+            >= max_effective_balance.try_mul(random_value)?
         {
             selected.push(candidate_index);
         }
